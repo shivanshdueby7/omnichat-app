@@ -1,0 +1,48 @@
+/* App buttons, inputs, etc */
+.btn {
+  padding: 0.5rem 1rem;
+  border-radius: var(--border-radius-md);
+  font-weight: 500;
+  transition: background-color var(--transition-fast);
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(93, 64, 55, 0.3);
+}
+
+.btn-primary:hover {
+  background-color: var(--color-primary-hover);
+  box-shadow: 0 6px 16px rgba(93, 64, 55, 0.4);
+}
+
+.input-field {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  background-color: rgba(255, 255, 255, 0.03);
+  color: var(--color-text-main);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.input-field:focus {
+  border-color: var(--color-primary);
+  background-color: rgba(255, 214, 186, 0.05);
+}
+
+.avatar {
+  display: none !important;
+}
+
+.header-bar {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  padding: 0 1rem;
+  background-color: var(--color-bg-panel);
+  border-bottom: 1px solid var(--color-border);
+}

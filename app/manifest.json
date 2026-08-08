@@ -1,0 +1,9 @@
+{
+  "name": "OmniChat",
+  "short_name": "OmniChat",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0F766E",
+  "icons": []
+}

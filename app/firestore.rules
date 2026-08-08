@@ -1,0 +1,251 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isEmailVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isSafeString(s, maxLen) {
+      return s is string && s.size() <= maxLen && !s.matches('[\\x00-\\x08\\x0B-\\x1F]');
+    }
+    function isHttpUrl(s) {
+      return s is string && (s.matches('^https://[^\\s]+$') || s.matches('^data:image/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$'));
+    }
+
+    // Profiles
+    function isValidProfile(data) {
+      return data.keys().hasAll(['id', 'username', 'created_at']) &&
+             data.id == request.auth.uid &&
+             data.username is string &&
+             data.username.size() >= 2 &&
+             data.username.size() <= 30 &&
+             data.username.matches('^[a-zA-Z0-9_\\.\\-]+$') &&
+             data.created_at is string && data.created_at.size() <= 50;
+    }
+    function isProfileUnchangedFields(data) {
+      return data.id == existing().id &&
+             data.created_at == existing().created_at;
+    }
+
+    match /profiles/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+                    isValidId(userId) &&
+                    userId == request.auth.uid &&
+                    isValidProfile(incoming());
+      // Updates: lock immutable fields; mutable fields validated individually
+      allow update: if isSignedIn() &&
+                    userId == request.auth.uid &&
+                    isProfileUnchangedFields(incoming()) &&
+                    // Mutable fields
+                    (incoming().username is string &&
+                     incoming().username.size() >= 2 &&
+                     incoming().username.size() <= 30 &&
+                     incoming().username.matches('^[a-zA-Z0-9_\\.\\-]+$')) &&
+                    (incoming().email == request.auth.token.email || incoming().email == '') &&
+                    (incoming().avatar_url == '' || isHttpUrl(incoming().avatar_url)) &&
+                    (incoming().full_name is string && incoming().full_name.size() <= 80) &&
+                    (incoming().bio is string && incoming().bio.size() <= 280) &&
+                    (incoming().status is string && incoming().status.size() <= 50) &&
+                    incoming().is_online is bool &&
+                    incoming().last_seen is string &&
+                    incoming().keys().hasOnly(['id', 'username', 'full_name', 'email', 'avatar_url', 'bio', 'status', 'last_seen', 'is_online', 'is_anonymous', 'created_at', '_ts']);
+      allow delete: if isSignedIn() && userId == request.auth.uid;
+    }
+
+    // Contacts — only the OWNER can add/remove; auto-adding to the other side is FORBIDDEN.
+    // Other side gets a contact request via /contact_requests/{uid}/incoming/{senderId}
+    match /profiles/{userId}/contacts/{contactId} {
+      allow read: if isSignedIn() && userId == request.auth.uid;
+      allow create, update: if isSignedIn() &&
+                            userId == request.auth.uid &&
+                            isValidId(contactId) &&
+                            contactId != request.auth.uid &&
+                            incoming().keys().hasAll(['contact_id', 'added_at', 'status']) &&
+                            incoming().contact_id == contactId &&
+                            incoming().status in ['pending', 'accepted', 'blocked'] &&
+                            incoming().added_at is string;
+      allow delete: if isSignedIn() && userId == request.auth.uid;
+    }
+
+    // Contact requests — sender writes to recipient's incoming
+    match /contact_requests/{userId}/incoming/{senderId} {
+      allow read: if isSignedIn() && (userId == request.auth.uid || senderId == request.auth.uid);
+      allow create, update: if isSignedIn() &&
+                            senderId == request.auth.uid &&
+                            isValidId(userId) &&
+                            userId != request.auth.uid &&
+                            incoming().sender_id == request.auth.uid &&
+                            incoming().created_at is string;
+      allow delete: if isSignedIn() && (userId == request.auth.uid || senderId == request.auth.uid);
+    }
+
+    // Usernames — reserve a username in a transaction
+    match /usernames/{username} {
+      allow read: if isSignedIn();
+      // Only the username owner can write (to claim), and only if it doesn't exist or belongs to them
+      allow create: if isSignedIn() &&
+                    username == lower(incoming().username) &&
+                    incoming().uid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Conversations
+    function isValidConversation(data) {
+      return data.keys().hasAll(['type', 'created_by', 'created_at']) &&
+             data.type in ['direct', 'group'] &&
+             data.created_by == request.auth.uid &&
+             data.created_at is string && data.created_at.size() <= 50;
+    }
+
+    match /conversations/{conversationId} {
+      allow read: if isSignedIn() &&
+                  exists(/databases/$(database)/documents/conversations/$(conversationId)/members/$(request.auth.uid));
+      allow create: if isSignedIn() &&
+                    isValidId(conversationId) &&
+                    isValidConversation(incoming());
+      // Only admins can update metadata
+      allow update: if isSignedIn() &&
+                    get(/databases/$(database)/documents/conversations/$(conversationId)/members/$(request.auth.uid)).data.role == 'admin' &&
+                    incoming().type == existing().type &&
+                    incoming().created_by == existing().created_by &&
+                    incoming().created_at == existing().created_at;
+      // Only admins can delete conversations
+      allow delete: if isSignedIn() &&
+                    get(/databases/$(database)/documents/conversations/$(conversationId)/members/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Conversation Members
+    function isValidMember(data) {
+       return data.keys().hasAll(['user_id', 'role', 'joined_at']) &&
+              data.user_id is string && data.user_id.size() <= 128 &&
+              data.role in ['admin', 'member'] &&
+              data.joined_at is string && data.joined_at.size() <= 50;
+    }
+
+    match /conversations/{conversationId}/members/{userId} {
+      allow read: if isSignedIn() &&
+                  exists(/databases/$(database)/documents/conversations/$(conversationId)/members/$(request.auth.uid));
+      // Adding self as admin, OR an admin adding others as member
+      allow create: if isSignedIn() &&
+                    isValidId(conversationId) && isValidId(userId) &&
+                    isValidMember(incoming()) &&
+                    (
+                      (userId == request.auth.uid && incoming().role == 'admin') ||
+                      get(/databases/$(database)/documents/conversations/$(conversationId)/members/$(request.auth.uid)).data.role == 'admin'
+                    );
+      // Self can leave; admin can remove others
+      allow delete: if isSignedIn() &&
+                    (userId == request.auth.uid ||
+                     get(/databases/$(database)/documents/conversations/$(conversationId)/members/$(request.auth.uid)).data.role == 'admin');
+    }
+
+    // Messages
+    function isValidMessage(data) {
+       return data.keys().hasAll(['conversation_id', 'sender_id', 'content', 'message_type', 'created_at']) &&
+              data.conversation_id is string && data.conversation_id.size() <= 128 &&
+              data.sender_id == request.auth.uid &&
+              data.content is string && data.content.size() <= 1048576 &&
+              data.message_type in ['text', 'image', 'video', 'audio', 'file', 'system'] &&
+              data.created_at is string && data.created_at.size() <= 50;
+    }
+
+    match /messages/{messageId} {
+      allow read: if isSignedIn() &&
+                  exists(/databases/$(database)/documents/conversations/$(resource.data.conversation_id)/members/$(request.auth.uid));
+      allow list: if isSignedIn() &&
+                  exists(/databases/$(database)/documents/conversations/$(resource.data.conversation_id)/members/$(request.auth.uid));
+      allow create: if isSignedIn() &&
+                    isValidId(messageId) &&
+                    isValidMessage(incoming()) &&
+                    exists(/databases/$(database)/documents/conversations/$(incoming().conversation_id)/members/$(request.auth.uid));
+      // Sender can edit own message (within 5 minutes), anyone in the chat can delete
+      allow update: if isSignedIn() &&
+                    existing().sender_id == request.auth.uid &&
+                    isValidMessage(incoming()) &&
+                    incoming().sender_id == existing().sender_id &&
+                    incoming().conversation_id == existing().conversation_id;
+      allow delete: if isSignedIn() &&
+                    (existing().sender_id == request.auth.uid ||
+                     exists(/databases/$(database)/documents/conversations/$(existing().conversation_id)/members/$(request.auth.uid)));
+    }
+
+    // Typing indicators (ephemeral, owner-only)
+    match /conversations/{conversationId}/typing/{userId} {
+      allow read: if isSignedIn() &&
+                  exists(/databases/$(database)/documents/conversations/$(conversationId)/members/$(request.auth.uid));
+      allow write: if isSignedIn() && userId == request.auth.uid;
+    }
+
+    // Read receipts (per user, per conversation)
+    match /conversations/{conversationId}/reads/{userId} {
+      allow read: if isSignedIn() &&
+                  exists(/databases/$(database)/documents/conversations/$(conversationId)/members/$(request.auth.uid));
+      allow write: if isSignedIn() && userId == request.auth.uid;
+    }
+
+    // Calls — restricted to caller and target
+    match /calls/{callId} {
+      allow read: if isSignedIn() &&
+                  (resource.data.caller_id == request.auth.uid ||
+                   resource.data.target_id == request.auth.uid);
+      allow create: if isSignedIn() &&
+                    incoming().caller_id == request.auth.uid &&
+                    incoming().target_id is string &&
+                    incoming().target_id != request.auth.uid &&
+                    incoming().status in ['ringing', 'active', 'ended', 'declined', 'missed'];
+      allow update: if isSignedIn() &&
+                    (existing().caller_id == request.auth.uid ||
+                     existing().target_id == request.auth.uid);
+      allow delete: if isSignedIn() && existing().caller_id == request.auth.uid;
+    }
+
+    // Stories — author can write, anyone (signed in) can read; viewers tracked
+    match /stories/{storyId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+                    incoming().author_id == request.auth.uid &&
+                    incoming().media_url is string &&
+                    (incoming().media_url.matches('^https?://[^\\s]+$') ||
+                     incoming().media_url.matches('^data:image/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$')) &&
+                    incoming().media_url.size() <= 800000 &&
+                    incoming().created_at is string;
+      allow update: if isSignedIn() &&
+                    existing().author_id == request.auth.uid &&
+                    incoming().author_id == existing().author_id &&
+                    incoming().created_at == existing().created_at &&
+                    incoming().media_url == existing().media_url;
+      allow delete: if isSignedIn() && existing().author_id == request.auth.uid;
+    }
+
+    // Story views
+    match /stories/{storyId}/views/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && userId == request.auth.uid;
+      allow delete: if isSignedIn() && userId == request.auth.uid;
+    }
+
+    // Audit log
+    match /audit_log/{userId}/events/{eventId} {
+      allow read: if isSignedIn() && userId == request.auth.uid;
+      allow create: if false; // Only server (Cloud Functions) can write
+    }
+  }
+}

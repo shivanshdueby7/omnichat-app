@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OmniChat - Redirecting...</title>
+  </head>
+  <body>
+    <div style="display: flex; height: 100vh; align-items: center; justify-content: center; font-family: sans-serif;">
+      <p id="loadingText">Loading OmniChat...</p>
+    </div>
+    <script>
+      window.onerror = function(msg, url, line, col, error) {
+        document.getElementById('loadingText').innerText = "Error: " + msg;
+      };
+    </script>
+    <script type="module" src="/js/firebase.js"></script>
+    <script type="module" src="/js/auth.js"></script>
+  </body>
+</html>
+

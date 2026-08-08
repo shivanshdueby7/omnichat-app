@@ -1,0 +1,71 @@
+:root {
+  /* Colors - Distinct Peach and Brown Palette */
+  --color-primary: #5d4037; /* Brown for buttons */
+  --color-primary-hover: #4e342e; 
+  --color-accent: #ffd6ba; /* Peach */
+  --color-secondary: #8d6e63; /* Medium Brown */
+  
+  --color-bg-app: #fff3e0; /* Peach cream background */
+  --color-bg-panel: #3e2723; /* Deep Brown sidebars/panels */
+  --color-bg-glass: rgba(62, 39, 35, 0.9);
+  --color-bg-chat: #fff8f1; 
+  
+  --color-bg-bubble-in: #ffffff; 
+  --color-bg-bubble-out: #5d4037; 
+  
+  --color-text-main: #2d1e17; /* Dark Brown text for content */
+  --color-text-on-panel: #ffffff; /* White text for brown panels */
+  --color-text-muted: #795548; 
+  --color-text-accent: #ffccbc;
+  
+  --color-border: rgba(45, 30, 23, 0.1); 
+  --color-border-bright: rgba(62, 39, 35, 0.2);
+  
+  /* Danger & States */
+  --color-danger: #d32f2f; 
+  --color-success: #2e7d32; 
+  --color-overlay: rgba(26, 18, 11, 0.9);
+
+  /* Typography - Classic & Stylish */
+  --font-family: 'Inter', -apple-system, system-ui, sans-serif;
+  --font-family-serif: 'Playfair Display', serif;
+  --font-family-mono: 'JetBrains Mono', monospace;
+  
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+
+  /* Layout & Spacing */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+
+  /* Borders & Shadows */
+  --border-radius-sm: 8px; /* rounded-lg */
+  --border-radius-md: 12px; /* rounded-xl */
+  --border-radius-bubble: 16px; /* rounded-2xl */
+  --border-radius-full: 50%;
+  
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+
+  /* Transitions */
+  --transition-fast: 150ms ease-in-out;
+  --transition-normal: 200ms ease-out;
+}
+
+/* Light theme could be added here if needed, but the aesthetic is natively dark */
+[data-theme='light'] {
+  --color-bg-app: #f8fafc;
+  --color-bg-panel: #ffffff;
+  --color-bg-chat: #f1f5f9;
+  --color-bg-bubble-in: #f1f5f9;
+  --color-text-main: #0f172a;
+  --color-text-muted: #64748b;
+  --color-border: #e2e8f0;
+}

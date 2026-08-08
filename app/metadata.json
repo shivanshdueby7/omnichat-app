@@ -1,0 +1,10 @@
+{
+  "name": "OmniChat - Ultimate Real-time Chat Suite",
+  "description": "A feature-rich, high-performance real-time communication platform for messaging, voice/video calls, stories, and secure collaboration.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ],
+  "majorCapabilities": []
+}

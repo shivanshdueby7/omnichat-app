@@ -1,0 +1,114 @@
+body {
+  font-family: var(--font-family);
+  background-color: var(--color-bg-app);
+  color: var(--color-text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes fadeScaleIn {
+  0% { opacity: 0; transform: scale(0.98); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.app-container {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--color-bg-app);
+  animation: fadeScaleIn 0.5s ease-out forwards;
+  position: relative;
+  scroll-behavior: smooth;
+}
+
+/* Cyberpunk Glow Border - Classic Version */
+.app-container::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-primary), var(--color-accent), transparent);
+  z-index: 100;
+  opacity: 0.3;
+}
+
+/* Custom Scrollbar for the peach theme */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 204, 188, 0.1);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 204, 188, 0.2);
+}
+
+@media (min-width: 1024px) {
+  .app-container {
+    width: 100vw;
+    height: 100vh;
+  }
+}
+
+.sidebar {
+  width: 450px;
+  min-width: 450px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--color-bg-panel);
+  z-index: 10;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  color: var(--color-text-on-panel);
+}
+
+.chat-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-bg-app);
+  position: relative;
+  z-index: 5;
+  box-shadow: none;
+}
+
+.right-panel {
+  width: 60px;
+  min-width: 60px;
+  height: 100%;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--color-bg-panel);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem 0;
+  gap: 1.5rem;
+  z-index: 10;
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    max-width: 100%;
+  }
+  .chat-area {
+    display: none; /* Desktop layout hides chat area when viewing list */
+  }
+  .chat-area.active {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 20;
+  }
+}

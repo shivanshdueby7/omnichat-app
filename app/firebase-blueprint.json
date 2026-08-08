@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "User profile data",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "username": { "type": "string" },
+        "full_name": { "type": "string" },
+        "avatar_url": { "type": "string" },
+        "bio": { "type": "string" },
+        "status": { "type": "string" },
+        "last_seen": { "type": "string" },
+        "is_online": { "type": "boolean" },
+        "created_at": { "type": "string" }
+      },
+      "required": ["id", "username", "created_at"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Chat thread",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["direct", "group"] },
+        "name": { "type": "string" },
+        "created_by": { "type": "string" },
+        "created_at": { "type": "string" },
+        "updated_at": { "type": "string" }
+      },
+      "required": ["type", "created_by", "created_at"]
+    },
+    "ConversationMember": {
+      "title": "Conversation Member",
+      "description": "Membership in a conversation",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "member"] },
+        "joined_at": { "type": "string" }
+      },
+      "required": ["user_id", "role", "joined_at"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A single chat message",
+      "type": "object",
+      "properties": {
+        "conversation_id": { "type": "string" },
+        "sender_id": { "type": "string" },
+        "content": { "type": "string" },
+        "message_type": { "type": "string", "enum": ["text", "image", "video"] },
+        "created_at": { "type": "string" }
+      },
+      "required": ["conversation_id", "sender_id", "content", "message_type", "created_at"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "User profiles"
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Chat conversations"
+    },
+    "/conversations/{conversationId}/members/{userId}": {
+      "schema": { "$ref": "#/entities/ConversationMember" },
+      "description": "Members of a conversation"
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages linked to a conversation_id"
+    }
+  }
+}
